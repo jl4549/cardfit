@@ -1,10 +1,10 @@
 import { useState, type FormEvent } from 'react';
-import { CATALOG } from '../engine/catalog';
 import type { MatchResult } from '../engine/engine';
 import type { TrackerResult } from '../engine/tracker';
 import { CATEGORIES, CATEGORY_LABEL, type BnplPlan, type Profile } from '../engine/types';
 import { addDays } from '../engine/tracker';
 import { shortDate, usd } from '../format';
+import { CashFlowAlert, PaymentCalendar } from './calendar';
 
 export type Tab = 'home' | 'plans' | 'card' | 'spend' | 'join';
 
@@ -95,6 +95,8 @@ export function Plans({ profile, t, setPlans }: PlansProps) {
         <div className="big num">{usd(t.dueBeforePayday, 2)}</div>
         <div className="small">{usd(t.totalOwed, 2)} owed across {t.plans.length} plans in total</div>
       </div>
+      <CashFlowAlert profile={profile} />
+      <PaymentCalendar profile={profile} />
       {t.plans.map((p) => (
         <div className="k plan" key={p.id}>
           <div className="row">
@@ -125,16 +127,34 @@ export function Plans({ profile, t, setPlans }: PlansProps) {
   );
 }
 
-export function WhyCard({ profile, m, go }: ScreenProps) {
+export function WhyCard({ profile, m, go, showArt = false }: ScreenProps & { showArt?: boolean }) {
   const p = m.pick;
+  const art = showArt ? p.card.source?.art : undefined;
   return (
     <>
       <h2 className="h">Why this card?</h2>
+      {art && p.card.source && (
+        <figure className="card-art">
+          <img src={art} alt={`${p.card.name} card, image from ${p.card.source.issuer}`} width={300} height={189} />
+          <figcaption>Image: {p.card.source.issuer}. Not affiliated with CardFit.</figcaption>
+        </figure>
+      )}
       <div className="k dark">
         <div className="lab">Estimated savings vs your card</div>
         <div className="big num">{usd(Math.max(0, m.saving))}/year</div>
-        <div className="small">{p.card.name} · averaged over 2 years</div>
+        <div className="small">{art ? 'Averaged over 2 years' : `${p.card.name} · averaged over 2 years`}</div>
       </div>
+      {p.card.source && (
+        <div className="k">
+          <div className="row"><b>{p.card.name}</b>{!art && <span className="pill">{p.card.source.issuer}</span>}</div>
+          <div className="small">
+            {p.card.source.confidence === 'issuer'
+              ? `Our estimate uses terms we saw on ${p.card.source.issuer}'s site on ${new Date(`${p.card.source.checked}T00:00:00`).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}. `
+              : `We couldn't confirm these terms on ${p.card.source.issuer}'s own page. `}
+            They're our assumptions, not confirmed by the issuer, and they change. Check the issuer before you apply. Approval is up to the issuer.
+          </div>
+        </div>
+      )}
       <div className="k">
         <b>The math</b>
         <div className="row"><span>Your card today</span><span className="num">{usd(m.current.twoYearAvg)}/yr</span></div>
@@ -152,10 +172,14 @@ export function WhyCard({ profile, m, go }: ScreenProps) {
       <div className="k">
         <b>Show our homework</b>
         <div className="small">
-          We ran 12 months of your spending through all {CATALOG.length} cards in our catalog. We ranked them on what you keep each year, so a one-time bonus can't win on its own. Compared with the best free 2% card, our pick earns you {usd(m.edgeOverGeneric)} more a year.
+          We ran 12 months of your spending through all {m.ranked.length} cards in our catalog. We ranked them on what you keep each year, so a one-time bonus can't win on its own. Compared with the best free 2% card, our pick earns you {usd(m.edgeOverGeneric)} more a year.
         </div>
       </div>
-      <button className="cta l" type="button" onClick={() => go('join')}>Apply for this card</button>
+      {p.card.source ? (
+        <a className="cta l link" href={p.card.source.url} target="_blank" rel="noreferrer">See terms on {p.card.source.issuer}'s site</a>
+      ) : (
+        <button className="cta l" type="button" onClick={() => go('join')}>Apply for this card</button>
+      )}
       <p className="small">CardFit may earn a fee if you're approved. It doesn't change the ranking.</p>
     </>
   );

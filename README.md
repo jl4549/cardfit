@@ -33,7 +33,7 @@ src/
 │   ├── tracker.ts       track(): safe-to-spend, total owed, shortfall warning
 │   ├── csv.ts           parseStatement(): bank CSV → Profile (Papa Parse)
 │   └── engine.test.ts   Vitest: parity with the team spreadsheet (P01, P11)
-├── data/profiles.ts   Sample demo users (Jimmy, Maya)
+├── data/profiles.ts   Sample demo users (Jimmy, Sofia)
 ├── components/
 │   ├── screens.tsx      Phone screens: Home, Plans, WhyCard, Spending, Join
 │   └── EngineTable.tsx  "Show our homework" ranking table

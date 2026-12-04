@@ -18,7 +18,8 @@ export function evaluateCard(card: Card, yearly: Spend, carriedBalance: number):
   let rewards = CATEGORIES.reduce((sum, c) => sum + yearly[c] * card.rates[c], 0);
   if (card.maxAnnualReward > 0) rewards = Math.min(rewards, card.maxAnnualReward);
 
-  const bonus = totalSpend(yearly) / 4 >= card.minSpend3Mo ? card.signUpBonus : 0;
+  // Cashback Match doubles year-1 rewards; otherwise a fixed bonus if a quarter of yearly spend clears the minimum.
+  const bonus = card.bonusMatch ? rewards : totalSpend(yearly) / 4 >= card.minSpend3Mo ? card.signUpBonus : 0;
   const fullInterest = carriedBalance * card.apr;
 
   let interestY1 = fullInterest;
@@ -81,21 +82,30 @@ export interface MatchResult {
  * Rank every card. Default is the 2-year average: a bonus pays once, a fee every year
  * (the team's "what changed" decision). Pass 'year1' to reproduce the M5 spreadsheet.
  */
+export interface MatchOptions {
+  /** Cards to rank. Default: the Experiment 2 archetypes (the spreadsheet contract). */
+  catalog?: Card[];
+  /** The free flat-2% control card inside that catalog. */
+  genericId?: string;
+}
+
 export function match(
   monthlySpend: Spend,
   carriedBalance: number,
   currentCardId: string,
   rankBy: RankBy = 'twoYearAvg',
+  { catalog = CATALOG, genericId = GENERIC_CARD_ID }: MatchOptions = {},
 ): MatchResult {
   const yearlySpend = Object.fromEntries(
     CATEGORIES.map((c) => [c, monthlySpend[c] * 12]),
   ) as Spend;
-  const ranked = CATALOG.map((c) => evaluateCard(c, yearlySpend, carriedBalance)).sort(
+  const ranked = catalog.map((c) => evaluateCard(c, yearlySpend, carriedBalance)).sort(
     (a, b) => b[rankBy] - a[rankBy],
   );
   const current = statusQuo(currentCardId, yearlySpend, carriedBalance);
   const pick = ranked[0];
-  const generic = ranked.find((r) => r.card.id === GENERIC_CARD_ID)!;
+  const generic = ranked.find((r) => r.card.id === genericId);
+  if (!generic) throw new Error(`Generic card ${genericId} is not in the catalog`);
   return {
     yearlySpend,
     total: totalSpend(yearlySpend),

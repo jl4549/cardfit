@@ -39,6 +39,23 @@ export interface Card {
   /** Purchase APR as a fraction. */
   apr: number;
   balanceTransfer?: { introMonths: number; fee: number };
+  /** Discover-style Cashback Match: year-1 cash back is matched dollar for dollar. */
+  bonusMatch?: boolean;
+  /** Real cards only: where the terms came from. Archetype cards have none. */
+  source?: CardSource;
+}
+
+export interface CardSource {
+  issuer: string;
+  url: string;
+  /** ISO date the issuer page was checked. */
+  checked: string;
+  /** 'issuer' = read on the live issuer page; 'secondary' = issuer text seen via search, not confirmed live. */
+  confidence: 'issuer' | 'secondary';
+  /** Simplifications made to fit the card into the 8 categories. Shown in the Engine tab. */
+  note?: string;
+  /** Official card image from the issuer's product page, saved under public/cards/ (shown unaltered, credited). */
+  art?: string;
 }
 
 export interface BnplPlan {
@@ -57,6 +74,8 @@ export interface Profile {
   tag: string;
   checking: number;
   daysToPayday: number;
+  /** What lands on payday, shown on the calendar. Optional: a CSV upload may not know it. */
+  income?: { label: string; amount: number };
   /** Credit-card balance carried month to month. 0 = pays in full. */
   carriedBalance: number;
   currentCardId: string;

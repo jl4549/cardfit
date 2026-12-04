@@ -7,7 +7,7 @@ import { CATEGORIES, type Card, type Category } from './types';
  *
  * Rate order: grocery, dining, transit, travel, online, bills, entertainment, other (in %).
  */
-function card(
+export function card(
   id: string,
   name: string,
   annualFee: number,
