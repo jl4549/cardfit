@@ -475,3 +475,12 @@ tr.win .src { color: inherit; }
 .v2-match .v2-link { margin-top: 14px; }
 .v2-match .v2-switch { display: block; }
 .v2-match .v2-switch b { display: inline; font-size: inherit; }
+
+/* onboarding: location select + data hint */
+.v2-loc select { width: 100%; min-height: 48px; padding: 0 40px 0 14px; font: inherit; font-size: 16px; color: var(--navy); background: #fff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1l5 5 5-5' fill='none' stroke='%230f1420' stroke-width='1.6'/%3E%3C/svg%3E") no-repeat right 16px center; border: 1px solid #dfe2db; border-radius: 10px; appearance: none; }
+.v2-loc select:focus-visible { outline: 3px solid var(--coral); outline-offset: 2px; }
+.v2-loc { margin-top: 28px; }
+.v2-loc + .v2-styles { margin-top: 12px; }
+.v2-hint { margin: 8px 0 0; font-size: 12px; line-height: 1.45; color: #6b7280; }
+.v2-setup .ob-note { margin-top: 20px; color: #9aa0aa; }
+.v2-setup .ob-note > :first-child { align-self: flex-start; margin-top: 2px; flex: none; }

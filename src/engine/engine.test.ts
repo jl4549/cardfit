@@ -4,6 +4,7 @@ import { evaluateCard, match, statusQuo } from './engine';
 import { REAL_CATALOG, REAL_GENERIC_ID } from './realCatalog';
 import { buildReminders } from './reminders';
 import { categorize, parseStatement } from './csv';
+import { metroWeekly } from './locations';
 import { cadenceDays, schedule, shortfallDay, track, weeklyPace, withWeeklyPace } from './tracker';
 import type { Spend } from './types';
 
@@ -139,6 +140,14 @@ describe('weekly pace input', () => {
     expect(weeklyPace({ ...p, monthlySpend: s })).toBeCloseTo(210, 6);
     expect(s.dining / s.online).toBeCloseTo(300 / 120, 6);
     expect(s.grocery).toBe(200);
+  });
+});
+
+describe('location baseline', () => {
+  it('scales the under-25 weekly baseline by the metro price level', () => {
+    expect(metroWeekly('us')).toBeCloseTo(10585 / 52, 6);
+    expect(metroWeekly('nyc')).toBeCloseTo((10585 / 52) * 1.12563, 6);
+    expect(metroWeekly('unknown')).toBeCloseTo(10585 / 52, 6);
   });
 });
 

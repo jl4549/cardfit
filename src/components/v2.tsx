@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState, type FormEvent, type ReactNode } from 'react';
 import type { MatchResult } from '../engine/engine';
 import { buildReminders, type Reminder, type ReminderKind } from '../engine/reminders';
-import { addDays, shortfallDay, weeklyPace, withWeeklyPace, type TrackerResult } from '../engine/tracker';
+import { addDays, shortfallDay, withWeeklyPace, type TrackerResult } from '../engine/tracker';
+import { DEFAULT_METRO, METROS, metroWeekly } from '../engine/locations';
 import type { BnplPlan, Profile } from '../engine/types';
 import { firstNumberLogged, logEvent, secondsSinceStart } from '../analytics';
 import { shortDate, usd } from '../format';
@@ -105,7 +106,7 @@ function FixButton({ r, go, quiet = false }: { r: Reminder; go: (t: V2Tab) => vo
 /* ---------- Onboarding step 3: payday ---------- */
 
 type SpendStyle = 'home' | 'mix' | 'out';
-/** k scales the profile's usual day-to-day pace (dining, fun, online, transit). */
+/** k scales the metro's typical day-to-day pace (dining, fun, online, transit). */
 const SPEND_STYLES: { key: SpendStyle; label: string; k: number }[] = [
   { key: 'home', label: 'Mostly cook at home', k: 0.5 },
   { key: 'mix', label: 'A mix', k: 1 },
@@ -116,10 +117,10 @@ export function PaydaySetup({ profile, onBack, onDone }: { profile: Profile; onB
   const today = new Date();
   today.setHours(0, 0, 0, 0);
   const iso = (d: Date) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
-  // People can't name a weekly figure, but they know how they live. Each style scales the
-  // profile's own estimate; the amount is shown so the choice stays honest.
-  const base = weeklyPace(profile);
-  // "A mix" keeps the exact estimate, so the default path doesn't nudge any number.
+  // People can't name a weekly figure, but they know where they live and how. The metro sets a
+  // typical level from public data; each style scales it, and the amount is shown so it stays honest.
+  const [metro, setMetro] = useState(DEFAULT_METRO);
+  const base = metroWeekly(metro);
   const styles = SPEND_STYLES.map((s) => ({ ...s, weekly: base * s.k }));
   const [style, setStyle] = useState<SpendStyle>('mix');
   const submit = (e: FormEvent<HTMLFormElement>) => {
@@ -162,6 +163,12 @@ export function PaydaySetup({ profile, onBack, onDone }: { profile: Profile; onB
         <span>In checking now</span>
         <i className="v2-money"><input name="checking" type="number" min={0} step={0.01} required inputMode="decimal" defaultValue={profile.checking} /></i>
       </label>
+      <label className="v2-field v2-loc">
+        <span>Where do you live?</span>
+        <select name="metro" value={metro} onChange={(e) => setMetro(e.target.value)}>
+          {METROS.map((x) => <option key={x.key} value={x.key}>{x.label}</option>)}
+        </select>
+      </label>
       <fieldset className="v2-styles">
         <legend>How do you usually spend?</legend>
         {styles.map((s) => (
@@ -173,10 +180,11 @@ export function PaydaySetup({ profile, onBack, onDone }: { profile: Profile; onB
           </label>
         ))}
       </fieldset>
+      <p className="v2-hint">Typical for {METROS.find((x) => x.key === metro)!.label.replace(' (US average)', '')}, from U.S. government survey and price data. An estimate, not your spending.</p>
 
       <div className="ob-note">
         <LockIcon />
-        <span>Stays in this browser. We never ask for a bank login.</span>
+        <span>Stays in this browser. No bank login, ever.</span>
       </div>
       <button className="ob-cta" type="submit">Show my number <ArrowIcon /></button>
     </form>
